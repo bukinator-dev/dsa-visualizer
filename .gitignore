@@ -1,0 +1,9 @@
+.gradle/
+build/
+.intellijPlatform/
+dist/
+.idea/
+*.iml
+local.properties
+.kotlin/
+out/

@@ -1,0 +1,48 @@
+<idea-plugin>
+    <id>dev.dsavisualizer</id>
+    <name>DSA Visualizer</name>
+    <vendor url="https://github.com/bukinator-dev/dsa-visualizer">bukinator-dev</vendor>
+    <description><![CDATA[
+    Draws the arrays your Java method uses right in the editor, with arrows showing where each
+    pointer/index variable (left, right, i, j, mid, ...) points.
+    <ul>
+      <li><b>Run with Arrows</b> (editor right-click menu, green gutter ▶ menu, Run menu, Tools menu, Ctrl+Alt+Shift+R): runs the test under the caret,
+          records every line of the current file, then lets you replay it step by step in the
+          <i>DSA Visualizer</i> tool window. The program never stops.</li>
+      <li>While debugging normally, arrows are drawn at every pause.
+          Toggle with <b>Tools | Show Arrows While Debugging</b>.</li>
+    </ul>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.java</depends>
+
+    <projectListeners>
+        <listener class="dev.dsavisualizer.DebuggerListener"
+                  topic="com.intellij.xdebugger.XDebuggerManagerListener"/>
+    </projectListeners>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="DSA Visualizer" anchor="bottom" icon="AllIcons.Actions.Execute"
+                    factoryClass="dev.dsavisualizer.ReplayToolWindowFactory"/>
+        <notificationGroup id="DSA Visualizer" displayType="BALLOON"/>
+        <executor implementation="dev.dsavisualizer.ArrowsExecutor"/>
+        <programRunner implementation="dev.dsavisualizer.ArrowsRunner"/>
+    </extensions>
+
+    <actions>
+        <action id="dev.dsavisualizer.RunWithArrows" class="dev.dsavisualizer.RunWithArrowsAction"
+                text="Run with Arrows" icon="AllIcons.Actions.Execute"
+                description="Run the code under the caret, record every step, and replay it with pointer arrows">
+            <add-to-group group-id="EditorPopupMenu" anchor="first"/>
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <add-to-group group-id="RunMenu" anchor="first"/>
+            <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift R"/>
+        </action>
+        <action id="dev.dsavisualizer.Toggle" class="dev.dsavisualizer.ToggleArrowsAction"
+                text="Show Arrows While Debugging"
+                description="Draw arrays and pointer arrows in the editor while debugging">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>
