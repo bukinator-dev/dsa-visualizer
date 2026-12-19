@@ -84,7 +84,8 @@ final class XValueFrameReader {
     private void accept(FrameSnapshot snap, Child c, Presentation p, boolean local) {
         String name = c.name();
         if (name.isEmpty() || !Character.isJavaIdentifierStart(name.charAt(0))) return; // groups, "Special Variables", ...
-        if (!local && (snap.ints.containsKey(name) || snap.arrays.containsKey(name))) return; // locals shadow fields
+        if (!local && snap.has(name)) return; // locals shadow fields
+        if (p.value != null) snap.scalars.put(name, p.value.length() > 60 ? p.value.substring(0, 59) + "…" : p.value);
         Integer asInt = asInt(p);
         if (asInt != null) {
             snap.ints.put(name, asInt);
