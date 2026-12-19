@@ -26,7 +26,7 @@ final class ReplayPanel extends JPanel implements Disposable {
     private final JButton playButton = new JButton("▶ Play");
     private final javax.swing.Timer timer;
 
-    private Recorder trace;
+    private Recording trace;
     private int[] previousInSameCall = new int[0];
     private RangeHighlighter currentLine;
     private Editor currentEditor;
@@ -75,11 +75,11 @@ final class ReplayPanel extends JPanel implements Disposable {
         add(status, BorderLayout.SOUTH);
     }
 
-    void load(Recorder recorder) {
+    void load(Recording recorder) {
         stopPlaying();
         clearEditor();
         trace = recorder;
-        List<Recorder.Step> steps = recorder.steps;
+        List<Recording.Step> steps = recorder.steps;
         previousInSameCall = new int[steps.size()];
         Map<String, Integer> lastSeen = new HashMap<>();
         for (int i = 0; i < steps.size(); i++) {
@@ -96,7 +96,7 @@ final class ReplayPanel extends JPanel implements Disposable {
     private void showStep(int index) {
         if (trace == null || trace.steps.isEmpty()) return;
         index = Math.max(0, Math.min(index, trace.steps.size() - 1));
-        Recorder.Step step = trace.steps.get(index);
+        Recording.Step step = trace.steps.get(index);
         // Never move the caret or scroll: reuse the open editor, or open the file once where it was last viewed.
         Editor editor = EditorFinder.find(project, trace.file);
         if (editor == null) {
@@ -129,7 +129,7 @@ final class ReplayPanel extends JPanel implements Disposable {
         String method = step.snapshot().methodKey;
         method = method.contains("(") ? method.substring(0, method.indexOf('(')) : method;
         status.setText("Step " + (index + 1) + " / " + trace.steps.size() + "   ·   line " + (step.line() + 1)
-                + "   ·   " + method + "()" + (trace.hitLimit ? "   ·   stopped recording at " + Recorder.MAX_STEPS + " steps" : ""));
+                + "   ·   " + method + "()" + (trace.hitLimit ? "   ·   stopped recording at " + trace.maxSteps + " steps" : ""));
     }
 
     private void stopPlaying() {

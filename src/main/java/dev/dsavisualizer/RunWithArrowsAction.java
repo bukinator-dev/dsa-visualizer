@@ -15,7 +15,6 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.List;
 
 /**
  * Runs the test/main under the caret (or the selected run configuration) and records every line
@@ -39,15 +38,14 @@ public final class RunWithArrowsAction extends AnAction {
         if (project == null) return;
         PointerArrowsService service = PointerArrowsService.getInstance(project);
 
-        VirtualFile file = e.getData(CommonDataKeys.VIRTUAL_FILE);
-        if (file == null || !"java".equalsIgnoreCase(file.getExtension())) {
+        RecordingPlan plan = PointerArrowsService.planFor(project, e.getData(CommonDataKeys.VIRTUAL_FILE));
+        if (plan == null) {
             VirtualFile[] selected = FileEditorManager.getInstance(project).getSelectedFiles();
-            file = selected.length > 0 ? selected[0] : null;
+            plan = PointerArrowsService.planFor(project, selected.length > 0 ? selected[0] : null);
         }
-        List<String> classes = file == null ? List.of() : JavaClasses.inFile(project, file);
-        if (classes.isEmpty()) {
-            service.notify("Open a Java file and put the caret inside a test or main method, then try Run with Arrows again.",
-                    NotificationType.INFORMATION);
+        if (plan == null) {
+            service.notify("Open a Java, Kotlin, Python, Go or Rust file and put the caret inside a test or main function, "
+                    + "then try Run with Arrows again.", NotificationType.INFORMATION);
             return;
         }
 
@@ -65,7 +63,7 @@ public final class RunWithArrowsAction extends AnAction {
             return;
         }
 
-        service.armRecording(file, classes);
+        service.armRecording(plan);
         ProgramRunnerUtil.executeConfiguration(settings, DefaultDebugExecutor.getDebugExecutorInstance());
     }
 }

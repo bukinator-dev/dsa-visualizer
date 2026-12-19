@@ -19,22 +19,17 @@ import java.util.concurrent.ConcurrentHashMap;
  * Records every executed line of the classes in one source file, without stopping the program:
  * puts a silent breakpoint on each line, takes a snapshot of the frame when it is hit, and lets the program continue.
  */
-final class Recorder implements FilteredRequestor, ClassPrepareRequestor {
+final class Recorder extends Recording implements FilteredRequestor, ClassPrepareRequestor {
     private static final Logger LOG = Logger.getInstance(Recorder.class);
     static final int MAX_STEPS = 5000;
 
-    record Step(int line, FrameSnapshot snapshot) {}
-
-    final VirtualFile file;
     private final List<String> classNames;
-    final List<Step> steps = Collections.synchronizedList(new ArrayList<>());
     private final Set<ReferenceType> instrumented = ConcurrentHashMap.newKeySet();
     private volatile boolean attached;
-    volatile boolean hitLimit;
     private DebugProcessImpl process;
 
     Recorder(VirtualFile file, List<String> classNames) {
-        this.file = file;
+        super(file, MAX_STEPS);
         this.classNames = classNames;
     }
 
@@ -85,11 +80,8 @@ final class Recorder implements FilteredRequestor, ClassPrepareRequestor {
         try {
             ThreadReference thread = event.thread();
             FrameSnapshot snap = FrameReader.read(thread.frame(0), thread.frameCount());
-            steps.add(new Step(event.location().lineNumber() - 1, snap));
-            if (steps.size() >= MAX_STEPS) {
-                hitLimit = true;
-                if (process != null) process.getRequestsManager().deleteRequest(this);
-            }
+            if (!add(new Step(event.location().lineNumber() - 1, snap)) && process != null)
+                process.getRequestsManager().deleteRequest(this);
         } catch (Exception e) {
             LOG.debug("Could not record step", e);
         }

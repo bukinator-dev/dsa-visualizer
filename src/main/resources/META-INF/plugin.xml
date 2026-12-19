@@ -3,8 +3,9 @@
     <name>DSA Visualizer</name>
     <vendor url="https://github.com/bukinator-dev/dsa-visualizer">bukinator-dev</vendor>
     <description><![CDATA[
-    Draws the arrays your Java method uses right in the editor, with arrows showing where each
-    pointer/index variable (left, right, i, j, mid, ...) points.
+    Draws the arrays, lists and strings your function uses right in the editor, with arrows showing where each
+    pointer/index variable (left, right, i, j, mid, ...) points. Works with <b>Java, Kotlin, Python, Go and Rust</b>
+    (and other languages whose debugger runs inside the IDE) in IntelliJ IDEA, PyCharm, GoLand, RustRover and CLion.
     <ul>
       <li><b>Run with Arrows</b> (editor right-click menu, green gutter ▶ menu, Run menu, Tools menu, Ctrl+Alt+Shift+R): runs the test under the caret,
           records every line of the current file, then lets you replay it step by step in the
@@ -15,7 +16,14 @@
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
-    <depends>com.intellij.java</depends>
+    <depends>com.intellij.modules.lang</depends>
+    <!-- Java/Kotlin get a faster JDI backend; everything else goes through the XDebugger API. -->
+    <depends optional="true" config-file="dsa-visualizer-java.xml">com.intellij.java</depends>
+
+    <extensionPoints>
+        <extensionPoint qualifiedName="dev.dsavisualizer.languageSupport"
+                        interface="dev.dsavisualizer.LanguageSupport" dynamic="true"/>
+    </extensionPoints>
 
     <projectListeners>
         <listener class="dev.dsavisualizer.DebuggerListener"

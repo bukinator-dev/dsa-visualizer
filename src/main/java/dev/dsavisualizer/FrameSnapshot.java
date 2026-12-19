@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Values read from one paused stack frame: its arrays/strings and its int variables. */
-final class FrameSnapshot {
+public final class FrameSnapshot {
     /** An array (or a String shown as a char array). */
     record ArrayData(String name, List<String> values, int length, boolean isString) {}
 

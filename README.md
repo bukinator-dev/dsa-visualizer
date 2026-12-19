@@ -1,8 +1,10 @@
 # DSA Visualizer
 
-An IntelliJ IDEA plugin that shows what your algorithm is doing **right in the editor**: the arrays and
-strings your method works on, drawn as cells, with arrows for every pointer and index variable
+A JetBrains IDE plugin that shows what your algorithm is doing **right in the editor**: the arrays, lists and
+strings your function works on, drawn as cells, with arrows for every pointer and index variable
 (`left`, `right`, `i`, `j`, `mid`, `slow`, `fast`, …).
+
+Works with **Java, Kotlin, Python, Go and Rust** in IntelliJ IDEA, PyCharm, GoLand and RustRover.
 
 Built for two-pointer, sliding-window, binary-search and other LeetCode-style problems.
 
@@ -20,17 +22,24 @@ Built for two-pointer, sliding-window, binary-search and other LeetCode-style pr
 - **Changed cells are highlighted** between steps of the same call, so you can see writes and swaps.
 - **Live mode while debugging.** During a normal debug session, arrows are drawn at every pause.
   Toggle it with *Tools → Show Arrows While Debugging*.
-- **Pointer detection.** Variables used as `arr[x]` / `s.charAt(x)` are linked to their array, and
-  common pointer names are recognised.
-- Works with JUnit tests run directly or through Gradle. Your own breakpoints are muted during a
-  recording, so it runs straight through.
+- **Pointer detection.** Variables used as `arr[x]`, `s.charAt(x)`, `list.get(x)`, `s.as_bytes()[x]` or
+  `s.chars().nth(x)` are linked to their array, and common pointer names are recognised.
+- **Java and Kotlin**: JUnit tests or `main`, run directly or through Gradle. Recording uses silent JDI
+  breakpoints, so the program never stops, and your own breakpoints are muted for the run.
+  Arrays, `ArrayList`/`listOf(...)`, Strings and boxed ints are shown.
+- **Python, Go, Rust** (and other languages whose debugger runs inside the IDE): pytest/unittest/scripts,
+  `go test`/`main`, `cargo test`/`main`. Lists, tuples, slices, arrays, `Vec`s and strings are shown.
+  Recording puts a temporary breakpoint on every line of the file and resumes at each one, so you will see
+  the editor follow along while it records; the breakpoints are removed when the run ends.
 
 ## Requirements and limitations
 
-- IntelliJ IDEA **2025.3 or newer** (Community or Ultimate).
-- **Java only for now** (ints, chars, arrays and Strings in the current file's classes).
-  Kotlin, Python, Go and Rust are on the roadmap.
-- Replay records at most 5,000 steps.
+- A JetBrains IDE **2025.3 or newer**: IntelliJ IDEA (Java, Kotlin; Python with the Python plugin;
+  Go/Rust with their plugins), PyCharm, GoLand, RustRover, CLion.
+- Only the file you run with arrows is recorded (its functions, whoever calls them).
+- Replay records at most 5,000 steps for Java/Kotlin and 3,000 for other languages.
+- Python/Go/Rust recording is slower than Java (the debugger stops at each line): roughly
+  10–50 steps a second.
 
 ## Install
 
@@ -59,10 +68,10 @@ and run `./gradlew runLocalIde`.
 
 ## Roadmap
 
-- [ ] Kotlin
-- [ ] Python (PyCharm / Python plugin)
-- [ ] Go (GoLand / Go plugin)
-- [ ] Rust (RustRover)
+- [x] Kotlin
+- [x] Python (PyCharm / Python plugin)
+- [x] Go (GoLand / Go plugin)
+- [x] Rust (RustRover)
 - [ ] Linked lists, trees and 2D grids
 - [ ] Publish to the JetBrains Marketplace
 

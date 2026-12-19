@@ -64,6 +64,16 @@ final class FrameReader {
                 for (Value element : arr.getValues(0, Math.min(len, MAX_CELLS))) cells.add(format(element));
             }
             snap.arrays.put(name, new FrameSnapshot.ArrayData(name, cells, len, false));
+        } else if (value instanceof ObjectReference obj && listElements(obj) instanceof ArrayReference elements) {
+            // ArrayList / Arrays.asList / Kotlin listOf, read through their fields (no method calls in the target VM)
+            int len = listSize(obj, elements);
+            List<String> cells = new ArrayList<>();
+            if (len > 0) {
+                for (Value element : elements.getValues(0, Math.min(len, MAX_CELLS))) cells.add(format(element));
+            }
+            snap.arrays.put(name, new FrameSnapshot.ArrayData(name, cells, len, false));
+        } else if (unbox(value) instanceof IntegerValue v) {
+            snap.ints.put(name, v.value()); // Integer, e.g. Kotlin Int? or a generic T
         } else if (value instanceof StringReference str) {
             String s = str.value();
             List<String> cells = new ArrayList<>();
@@ -72,8 +82,44 @@ final class FrameReader {
         }
     }
 
+    private static final java.util.Set<String> LISTS = java.util.Set.of(
+            "java.util.ArrayList", "java.util.Arrays$ArrayList", "java.util.Vector", "java.util.Stack");
+
+    /** The backing array of a known List implementation, or null. */
+    private static Value listElements(ObjectReference obj) {
+        String type = obj.referenceType().name();
+        if (!LISTS.contains(type)) return null;
+        Field f = obj.referenceType().fieldByName(type.equals("java.util.Arrays$ArrayList") ? "a" : "elementData");
+        return f != null ? obj.getValue(f) : null;
+    }
+
+    private static int listSize(ObjectReference obj, ArrayReference elements) {
+        String type = obj.referenceType().name();
+        Field f = obj.referenceType().fieldByName(type.equals("java.util.ArrayList") ? "size" : "elementCount");
+        if (f != null && obj.getValue(f) instanceof IntegerValue size) return size.value();
+        return elements.length();
+    }
+
+    /** Integer/Long/Character/... -> their primitive value; anything else unchanged. */
+    private static Value unbox(Value v) {
+        if (!(v instanceof ObjectReference obj) || v instanceof StringReference || v instanceof ArrayReference) return v;
+        String type = obj.referenceType().name();
+        if (!type.startsWith("java.lang.")) return v;
+        switch (type) {
+            case "java.lang.Integer", "java.lang.Long", "java.lang.Short", "java.lang.Byte",
+                 "java.lang.Character", "java.lang.Boolean", "java.lang.Double", "java.lang.Float" -> {
+                Field f = obj.referenceType().fieldByName("value");
+                return f != null ? obj.getValue(f) : v;
+            }
+            default -> {
+                return v;
+            }
+        }
+    }
+
     private static String format(Value v) {
         if (v == null) return "null";
+        v = unbox(v);
         if (v instanceof IntegerValue x) return String.valueOf(x.value());
         if (v instanceof LongValue x) return String.valueOf(x.value());
         if (v instanceof ShortValue x) return String.valueOf(x.value());
