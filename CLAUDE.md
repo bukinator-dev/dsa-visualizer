@@ -26,6 +26,11 @@ Java backend (only loaded with the Java plugin):
 - `JavaClasses` – JVM class names of a Java/Kotlin file (PsiClassOwner, Kotlin light classes).
 - `ArrowsPresenter` + `ArrowsRenderer` – block inlays: cells, indices, arrows, labels.
 - `Recorder`, `ReplayPanel`, `ReplayToolWindowFactory`, `RunWithArrowsAction` – replay mode.
+- `StructuresCanvas` – the replay panel's left side: arrays/lists/stacks/queues/heaps, grids, linked lists,
+  trees, maps (from `FrameSnapshot.grids/maps/nodes/refs`). `ReplayPanel` adds the variables table + call stack.
+- `FrameReader` reads collections and linked nodes through fields only (never invokes methods in the target VM).
+- Tests: `FrameReaderJdiTest` runs `samples/` under JDI, checks the snapshots and paints the canvas to
+  `build/reports/dsa-canvas/*.png` (look at them after changing the canvas). Needs a JDK in JAVA_HOME.
 - `ArrowsExecutor` + `ArrowsRunner` – a custom executor ("Run with Arrows" next to Run/Debug in the gutter
   and Run menus); the runner arms the recording plan for the open file and hands off to the Debug executor.
 - `DebuggerListener`, `PointerArrowsService`, `PointerArrowsSettings`, `ToggleArrowsAction` – wiring.

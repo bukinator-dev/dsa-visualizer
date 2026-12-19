@@ -215,7 +215,7 @@ final class ReplayPanel extends JPanel implements Disposable {
             editor = EditorFinder.find(project, trace.file);
         }
         if (editor == null) {
-            canvas.show(step.snapshot(), previous, allSequences(step.snapshot()), presenter::colorFor);
+            canvas.show(step.snapshot(), previous, allSequences(step.snapshot()), presenter::colorFor, Map.of());
             return;
         }
         Document doc = editor.getDocument();
@@ -248,7 +248,7 @@ final class ReplayPanel extends JPanel implements Disposable {
             if (!used) continue;
             pointers.put(data.name(), ArrowsPresenter.pointersFor(data, step.snapshot(), previous, code, presenter::colorFor));
         }
-        canvas.show(step.snapshot(), previous, pointers, presenter::colorFor);
+        canvas.show(step.snapshot(), previous, pointers, presenter::colorFor, code.indexVars);
     }
 
     private static Map<String, List<ArrayView.Pointer>> allSequences(FrameSnapshot snap) {

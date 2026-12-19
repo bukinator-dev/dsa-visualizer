@@ -34,6 +34,8 @@ final class StructuresCanvas extends JComponent {
     private FrameSnapshot previous;
     private Map<String, List<ArrayView.Pointer>> pointers = Map.of();
     private Function<String, Color> colors = n -> JBColor.BLUE;
+    /** Subscript variables per array/grid name from the code analysis; empty when unknown. */
+    private Map<String, Set<String>> indexVars = Map.of();
     private String emptyText = "";
 
     StructuresCanvas() {
@@ -50,7 +52,8 @@ final class StructuresCanvas extends JComponent {
     }
 
     void show(FrameSnapshot snap, @Nullable FrameSnapshot previous, Map<String, List<ArrayView.Pointer>> pointers,
-              Function<String, Color> colors) {
+              Function<String, Color> colors, Map<String, Set<String>> indexVars) {
+        this.indexVars = indexVars;
         this.snap = snap;
         this.previous = previous;
         this.pointers = pointers;
@@ -103,6 +106,7 @@ final class StructuresCanvas extends JComponent {
             String kind = snap.arrayKinds.get(data.name());
             List<ArrayView.Pointer> ps = pointers.getOrDefault(data.name(), List.of());
             if (!pointers.containsKey(data.name())) continue; // only the sequences the current method uses
+            if (data.name().equals("args") && data.length() == 0) continue; // main(String[] args)
             Rectangle r = "stack".equals(kind) ? drawStack(g, x, y, data) : drawSequence(g, x, y, data, kind, ps);
             y = r.y + r.height + pad * 2;
             maxX = Math.max(maxX, r.x + r.width);
@@ -350,7 +354,9 @@ final class StructuresCanvas extends JComponent {
             arrowRight(g, x, gx - labelW - 2, ay, rc, rowVar + "=" + cell[0]);
             int ax = gx + cell[1] * cw + cw / 2;
             int belowGrid = gy + grid.rows().size() * ch;
-            arrowUp(g, ax, belowGrid + JBUI.scale(26), belowGrid + 2, cc, colVar + " = " + cell[1]);
+            String colText = colVar + " = " + cell[1];
+            arrowUp(g, ax, belowGrid + JBUI.scale(26), belowGrid + 2, cc, colText);
+            width = Math.max(width, ax - x + JBUI.scale(10) + g.getFontMetrics(label).stringWidth(colText));
             height += JBUI.scale(34);
         }
         if (grid.rowCount() > grid.rows().size() || grid.colCount() > cols) {
@@ -372,7 +378,10 @@ final class StructuresCanvas extends JComponent {
     private static final String[][] GRID_PAIRS = {{"r", "c"}, {"row", "col"}, {"i", "j"}, {"y", "x"}, {"nr", "nc"}, {"x", "y"}};
 
     private int @Nullable [] gridPointer(FrameSnapshot.GridData grid) {
+        Set<String> subscripts = indexVars.get(grid.name());
+        if (!indexVars.isEmpty() && subscripts == null) return null; // the code never indexes this grid
         for (String[] pair : GRID_PAIRS) {
+            if (subscripts != null && !subscripts.contains(pair[0]) && !subscripts.contains(pair[1])) continue;
             Integer r = snap.ints.get(pair[0]), c = snap.ints.get(pair[1]);
             if (r != null && c != null && r >= 0 && c >= 0 && r < grid.rowCount() && c < grid.colCount()) {
                 rowVar = pair[0];
@@ -733,6 +742,8 @@ final class StructuresCanvas extends JComponent {
     }
 
     private void circle(Graphics2D g, int cx, int cy, int r, String text, @Nullable Color highlight) {
+        g.setColor(UIUtil.getPanelBackground()); // opaque base so edges never show through
+        g.fillOval(cx - r, cy - r, 2 * r, 2 * r);
         g.setColor(highlight != null ? CHANGED_FILL : FILL);
         g.fillOval(cx - r, cy - r, 2 * r, 2 * r);
         g.setColor(highlight != null ? highlight : BORDER);
