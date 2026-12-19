@@ -45,34 +45,13 @@ final class ArrowsPresenter {
         Document document = editor.getDocument();
         CodeAnalysis code = ReadAction.compute(() -> CodeAnalysis.forDocument(project, document, offset, line));
 
-        Map<String, Set<String>> ownersOfIndex = new HashMap<>();
-        code.indexVars.forEach((array, vars) -> vars.forEach(v -> ownersOfIndex.computeIfAbsent(v, k -> new HashSet<>()).add(array)));
-
         Map<String, ArrayView> views = new LinkedHashMap<>();
         for (FrameSnapshot.ArrayData data : snap.arrays.values()) {
             if (!code.referenced.contains(data.name())) continue;   // only arrays this method touches
-            List<ArrayView.Pointer> pointers = new ArrayList<>();
-            Set<String> subscripts = code.indexVars.getOrDefault(data.name(), Set.of());
-            for (Map.Entry<String, Integer> e : snap.ints.entrySet()) {
-                String name = e.getKey();
-                int value = e.getValue();
-                if (!code.referenced.contains(name)) continue;
-                boolean indexesThis = subscripts.contains(name);
-                boolean indexesOther = ownersOfIndex.containsKey(name) && !indexesThis;
-                boolean looksLikePointer = POINTER_NAME.matcher(name).matches() && !indexesOther;
-                if (!indexesThis && !looksLikePointer) continue;
-                if (value < -1 || value > data.length()) continue;
-                Integer prev = previous != null ? previous.ints.get(name) : null;
-                pointers.add(new ArrayView.Pointer(name, value, prev, colorFor(name)));
-            }
+            List<ArrayView.Pointer> pointers = pointersFor(data, snap, previous, code, this::colorFor);
             if (pointers.isEmpty()) continue;
 
-            Set<Integer> changed = new HashSet<>();
-            FrameSnapshot.ArrayData before = previous != null ? previous.arrays.get(data.name()) : null;
-            if (before != null) {
-                for (int i = 0; i < Math.min(before.values().size(), data.values().size()); i++)
-                    if (!before.values().get(i).equals(data.values().get(i))) changed.add(i);
-            }
+            Set<Integer> changed = changedCells(data, previous);
             int anchor = Math.min(code.anchorFor(data.name()), document.getLineCount() - 1);
             views.put(data.name() + "@" + anchor, new ArrayView(data.name(), data.values(), data.length(),
                     data.isString(), pointers, changed, xForBody(editor, anchor)));
@@ -106,7 +85,43 @@ final class ArrowsPresenter {
         inlays.clear();
     }
 
-    private Color colorFor(String name) {
+    /** The int variables that point into {@code data}: used as its subscript, or named like a pointer and in range. */
+    static List<ArrayView.Pointer> pointersFor(FrameSnapshot.ArrayData data, FrameSnapshot snap, @Nullable FrameSnapshot previous,
+                                               CodeAnalysis code, java.util.function.Function<String, Color> colors) {
+        Map<String, Set<String>> ownersOfIndex = new HashMap<>();
+        code.indexVars.forEach((array, vars) -> vars.forEach(v -> ownersOfIndex.computeIfAbsent(v, k -> new HashSet<>()).add(array)));
+        List<ArrayView.Pointer> pointers = new ArrayList<>();
+        Set<String> subscripts = code.indexVars.getOrDefault(data.name(), Set.of());
+        for (Map.Entry<String, Integer> e : snap.ints.entrySet()) {
+            String name = e.getKey();
+            int value = e.getValue();
+            if (!code.referenced.contains(name)) continue;
+            boolean indexesThis = subscripts.contains(name);
+            boolean indexesOther = ownersOfIndex.containsKey(name) && !indexesThis;
+            boolean looksLikePointer = POINTER_NAME.matcher(name).matches() && !indexesOther;
+            if (!indexesThis && !looksLikePointer) continue;
+            if (value < -1 || value > data.length()) continue;
+            Integer prev = previous != null ? previous.ints.get(name) : null;
+            pointers.add(new ArrayView.Pointer(name, value, prev, colors.apply(name)));
+        }
+        return pointers;
+    }
+
+    static Set<Integer> changedCells(FrameSnapshot.ArrayData data, @Nullable FrameSnapshot previous) {
+        Set<Integer> changed = new HashSet<>();
+        FrameSnapshot.ArrayData before = previous != null ? previous.arrays.get(data.name()) : null;
+        if (before != null) {
+            for (int i = 0; i < Math.min(before.values().size(), data.values().size()); i++)
+                if (!before.values().get(i).equals(data.values().get(i))) changed.add(i);
+        }
+        return changed;
+    }
+
+    static boolean looksLikePointer(String name) {
+        return POINTER_NAME.matcher(name).matches();
+    }
+
+    Color colorFor(String name) {
         return colors.computeIfAbsent(name, k -> PALETTE[colors.size() % PALETTE.length]);
     }
 
