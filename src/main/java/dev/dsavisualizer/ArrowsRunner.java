@@ -18,10 +18,9 @@ import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 
 /**
- * Runs a configuration for {@link ArrowsExecutor}: arms the recorder for the open Java file, then hands the
+ * Runs a configuration for {@link ArrowsExecutor}: arms the recorder for the open source file, then hands the
  * configuration to whichever runner normally debugs it (plain JUnit/Application, or Gradle-delegated tests).
  */
 public final class ArrowsRunner implements ProgramRunner<RunnerSettings> {
@@ -41,14 +40,13 @@ public final class ArrowsRunner implements ProgramRunner<RunnerSettings> {
         Project project = env.getProject();
         PointerArrowsService service = PointerArrowsService.getInstance(project);
         if (!service.isArmed()) { // started from the gutter / Run menu rather than RunWithArrowsAction
-            VirtualFile file = currentFile(env);
-            List<String> classes = file == null ? List.of() : JavaClasses.inFile(project, file);
-            if (classes.isEmpty()) {
-                service.notify("Open the Java file you want to see with arrows, then Run with Arrows again.",
-                        NotificationType.INFORMATION);
+            RecordingPlan plan = currentPlan(env);
+            if (plan == null) {
+                service.notify("Open the file you want to see with arrows (Java, Kotlin, Python, Go or Rust), "
+                        + "then Run with Arrows again.", NotificationType.INFORMATION);
                 return;
             }
-            service.armRecording(file, classes);
+            service.armRecording(plan);
         }
 
         Executor debug = DefaultDebugExecutor.getDebugExecutorInstance();
@@ -60,12 +58,15 @@ public final class ArrowsRunner implements ProgramRunner<RunnerSettings> {
         builder.target(env.getExecutionTarget()).buildAndExecute();
     }
 
-    private static @Nullable VirtualFile currentFile(ExecutionEnvironment env) {
+    private static @Nullable RecordingPlan currentPlan(ExecutionEnvironment env) {
+        Project project = env.getProject();
         DataContext ctx = env.getDataContext();
-        VirtualFile file = ctx == null ? null : ctx.getData(CommonDataKeys.VIRTUAL_FILE);
-        if (file != null && "java".equalsIgnoreCase(file.getExtension())) return file;
-        for (VirtualFile f : FileEditorManager.getInstance(env.getProject()).getSelectedFiles())
-            if ("java".equalsIgnoreCase(f.getExtension())) return f;
+        RecordingPlan plan = PointerArrowsService.planFor(project, ctx == null ? null : ctx.getData(CommonDataKeys.VIRTUAL_FILE));
+        if (plan != null) return plan;
+        for (VirtualFile f : FileEditorManager.getInstance(project).getSelectedFiles()) {
+            plan = PointerArrowsService.planFor(project, f);
+            if (plan != null) return plan;
+        }
         return null;
     }
 }

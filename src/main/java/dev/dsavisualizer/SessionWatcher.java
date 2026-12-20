@@ -1,9 +1,5 @@
 package dev.dsavisualizer;
 
-import com.intellij.debugger.engine.DebugProcessImpl;
-import com.intellij.debugger.engine.JavaDebugProcess;
-import com.intellij.debugger.engine.JavaStackFrame;
-import com.intellij.debugger.engine.events.DebuggerCommandImpl;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.editor.Editor;
@@ -13,13 +9,19 @@ import com.intellij.xdebugger.XDebugSessionListener;
 import com.intellij.xdebugger.XSourcePosition;
 import com.intellij.xdebugger.frame.XStackFrame;
 
-/** Follows one debug session: on every pause it reads the frame and redraws the arrows. */
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicLong;
+
+/** Follows one debug session: on every pause it reads the frame and redraws the arrows. Any XDebugger language. */
 final class SessionWatcher implements XDebugSessionListener {
     private static final Logger LOG = Logger.getInstance(SessionWatcher.class);
+    private static final long READ_TIMEOUT_MS = 5000;
 
     private final Project project;
     private final XDebugSession session;
     private final ArrowsPresenter presenter;
+    /** Drops answers to older pauses that arrive after a newer one. */
+    private final AtomicLong generation = new AtomicLong();
 
     // EDT-only state
     private FrameSnapshot previous;
@@ -50,31 +52,37 @@ final class SessionWatcher implements XDebugSessionListener {
     }
 
     void refresh() {
-        if (!PointerArrowsSettings.isEnabled()) {
+        long gen = generation.incrementAndGet();
+        if (!PointerArrowsSettings.isEnabled() || PointerArrowsService.getInstance(project).isRecording(session)) {
             ApplicationManager.getApplication().invokeLater(presenter::clear);
             return;
         }
         XStackFrame frame = session.getCurrentStackFrame();
         XSourcePosition position = frame != null ? frame.getSourcePosition() : null;
-        if (!(frame instanceof JavaStackFrame javaFrame) || position == null
-                || !(session.getDebugProcess() instanceof JavaDebugProcess javaProcess)) {
+        if (frame == null || position == null) {
             ApplicationManager.getApplication().invokeLater(presenter::clear);
             return;
         }
-        DebugProcessImpl process = javaProcess.getDebuggerSession().getProcess();
-        process.getManagerThread().schedule(new DebuggerCommandImpl() {
-            @Override
-            protected void action() {
-                FrameSnapshot snapshot;
-                try {
-                    snapshot = FrameReader.read(javaFrame.getStackFrameProxy());
-                } catch (Exception e) {
-                    LOG.debug("Could not read frame", e);
-                    return;
-                }
-                ApplicationManager.getApplication().invokeLater(() -> show(snapshot, position),
-                        o -> project.isDisposed());
+        CompletableFuture<FrameSnapshot> future = null;
+        for (LanguageSupport support : LanguageSupport.EP.getExtensionList()) {
+            future = support.readFrame(session, frame);
+            if (future != null) break;
+        }
+        if (future == null) { // generic: read the Variables tree
+            future = CompletableFuture.supplyAsync(() -> {
+                FrameSnapshot snap = XValueFrameReader.read(frame, READ_TIMEOUT_MS);
+                snap.methodKey = XFrames.methodKey(project, position, XFrames.depth(session, READ_TIMEOUT_MS));
+                return snap;
+            }, ApplicationManager.getApplication()::executeOnPooledThread);
+        }
+        future.whenComplete((snapshot, error) -> {
+            if (error != null || snapshot == null) {
+                LOG.debug("Could not read frame", error);
+                return;
             }
+            ApplicationManager.getApplication().invokeLater(() -> {
+                if (generation.get() == gen) show(snapshot, position);
+            }, o -> project.isDisposed());
         });
     }
 

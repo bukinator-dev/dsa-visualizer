@@ -1,4 +1,5 @@
 import java.util.Properties
+import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 
 plugins {
     id("java")
@@ -6,7 +7,7 @@ plugins {
 }
 
 group = "dev.dsavisualizer"
-version = "0.3.0"
+version = "0.4.0"
 
 repositories {
     mavenCentral()
@@ -19,7 +20,11 @@ dependencies {
     intellijPlatform {
         intellijIdea(providers.gradleProperty("platformVersion")) { useInstaller = false }
         bundledPlugin("com.intellij.java")
+        bundledPlugin("org.jetbrains.kotlin") // tests only: real Kotlin PSI for the text analysis
+        testFramework(TestFrameworkType.Platform)
     }
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.opentest4j:opentest4j:1.3.0")
 }
 
 java {

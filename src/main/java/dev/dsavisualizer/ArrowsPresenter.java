@@ -43,7 +43,7 @@ final class ArrowsPresenter {
      */
     void present(Editor editor, FrameSnapshot snap, int line, int offset, @Nullable FrameSnapshot previous) {
         Document document = editor.getDocument();
-        CodeAnalysis code = ReadAction.compute(() -> CodeAnalysis.analyze(project, document, offset, line));
+        CodeAnalysis code = ReadAction.compute(() -> CodeAnalysis.forDocument(project, document, offset, line));
 
         Map<String, Set<String>> ownersOfIndex = new HashMap<>();
         code.indexVars.forEach((array, vars) -> vars.forEach(v -> ownersOfIndex.computeIfAbsent(v, k -> new HashSet<>()).add(array)));

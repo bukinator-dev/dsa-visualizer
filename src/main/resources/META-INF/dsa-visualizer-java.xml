@@ -1,0 +1,5 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="dev.dsavisualizer">
+        <languageSupport implementation="dev.dsavisualizer.JavaLanguageSupport"/>
+    </extensions>
+</idea-plugin>
