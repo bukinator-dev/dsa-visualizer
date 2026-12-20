@@ -7,7 +7,7 @@ plugins {
 }
 
 group = "dev.dsavisualizer"
-version = "0.4.0"
+version = "0.5.0"
 
 repositories {
     mavenCentral()

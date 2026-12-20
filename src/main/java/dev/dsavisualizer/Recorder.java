@@ -80,6 +80,7 @@ final class Recorder extends Recording implements FilteredRequestor, ClassPrepar
         try {
             ThreadReference thread = event.thread();
             FrameSnapshot snap = FrameReader.read(thread.frame(0), thread.frameCount());
+            snap.callStack.addAll(FrameReader.callStack(thread, classNames));
             if (!add(new Step(event.location().lineNumber() - 1, snap)) && process != null)
                 process.getRequestsManager().deleteRequest(this);
         } catch (Exception e) {

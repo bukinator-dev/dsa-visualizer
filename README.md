@@ -11,7 +11,26 @@ Built for two-pointer, sliding-window, binary-search and other LeetCode-style pr
 <!-- TODO: add a GIF: docs/demo.gif -->
 > 📸 *Demo GIF coming soon.*
 
+<p>
+  <img src="docs/images/tree-invert.png" alt="Binary tree while inverting it: node and tmp labels, changed nodes in orange" height="230">
+  <img src="docs/images/linked-list-cycle.png" alt="Linked list with a cycle, slow and fast pointers" height="130">
+</p>
+<p>
+  <img src="docs/images/grid-rotate.png" alt="2D matrix with the [i][j] cell highlighted" height="170">
+  <img src="docs/images/heap.png" alt="PriorityQueue shown as an array and as a heap tree" height="300">
+  <img src="docs/images/hashmap.png" alt="HashMap as a table next to the array being scanned" height="150">
+</p>
+
 ## Features
+
+- **A visual replay panel.** The *DSA Visualizer* tool window draws every data structure of the current step,
+  larger than the inline arrows: arrays and strings with pointer arrows, **lists, stacks** (vertical),
+  **queues and deques** (head/tail), **heaps** (array plus tree), **2D grids** (the `[r][c]` cell highlighted),
+  **linked lists** (boxes and arrows, doubly linked, cycles), **binary and n-ary trees** (with the variables that
+  point at each node), and **maps and sets** (key → value tables, new and changed entries highlighted).
+  Next to it: a **variables table** (changed values in orange, with what they were) and the **call stack** with
+  the recursion depth, plus the current line of code under the slider. *(Java/Kotlin; other languages show
+  arrays, lists and strings for now.)*
 
 - **Run with Arrows: record and replay.** Put the caret in a test or `main` method and choose
   *Run with Arrows* (editor right-click, the green ▶ in the gutter, the Run menu, or `Ctrl+Alt+Shift+R`).
@@ -31,6 +50,12 @@ Built for two-pointer, sliding-window, binary-search and other LeetCode-style pr
   `go test`/`main`, `cargo test`/`main`. Lists, tuples, slices, arrays, `Vec`s and strings are shown.
   Recording puts a temporary breakpoint on every line of the file and resumes at each one, so you will see
   the editor follow along while it records; the breakpoints are removed when the run ends.
+
+## Try it on the samples
+
+`samples/` is a tiny Gradle project with a `main()` for each kind of structure: `LinkedLists` (reverse, middle,
+cycle detection), `Trees` (BST insert, invert, depth) and `Collections` (stack, BFS queue on a grid, heap,
+`HashMap`, matrix rotation). Open it in IntelliJ, open a file, put the caret in `main` and *Run with Arrows*.
 
 ## Requirements and limitations
 
@@ -72,7 +97,8 @@ and run `./gradlew runLocalIde`.
 - [x] Python (PyCharm / Python plugin)
 - [x] Go (GoLand / Go plugin)
 - [x] Rust (RustRover)
-- [ ] Linked lists, trees and 2D grids
+- [x] Linked lists, trees, 2D grids, stacks/queues, heaps, maps (Java/Kotlin)
+- [ ] The same structures for Python, Go and Rust
 - [ ] Publish to the JetBrains Marketplace
 
 ## Contributing
